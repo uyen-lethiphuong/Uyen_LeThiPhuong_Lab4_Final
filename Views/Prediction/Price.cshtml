@@ -1,0 +1,66 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@model Uyen_LeThiPhuong_Lab4.PricePredictionModel.ModelInput
+@{
+    ViewData["Title"] = "Price Prediction Using ML.NET";
+}
+
+<h2>Price Prediction using ML.NET</h2>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form asp-action="Price" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="form-group">
+                <label asp-for="Passenger_count" class="control-label">Passenger Count</label>
+                <input asp-for="Passenger_count" type="number" class="form-control" />
+                <span asp-validation-for="Passenger_count" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Trip_time_in_secs" class="control-label">Trip Time (secs)</label>
+                <input asp-for="Trip_time_in_secs" type="number" class="form-control" />
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Trip_distance" class="control-label">Distance</label>
+                <input asp-for="Trip_distance" type="number" step="0.1" class="form-control" />
+                <span asp-validation-for="Trip_distance" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Payment_type" class="control-label">Payment Type</label>
+                <select asp-for="Payment_type" class="form-control">
+                    <option value="CSH">Cash</option>
+                    <option value="CRD">Credit</option>
+                </select>
+            </div>
+            <br />
+            <div class="form-group">
+                <input type="submit" value="Check Price" class="btn btn-primary" />
+            </div>
+        </form>
+    </div>
+    <div class="col-md-offset-2 col-md-4">
+        @if (ViewBag.Price!= null)
+        {
+            <h1>Result</h1>
+            <h2>Fare Price: @ViewBag.Price</h2>
+        }
+    </div>
+
+    <div class="col-md-offset-2 col-md-4">
+        @if (ViewBag.Duration != null)
+        {
+            <h1>Result</h1>
+            <h2>Fare Price: @ViewBag.Duration</h2>
+        }
+    </div>
+</div>
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
