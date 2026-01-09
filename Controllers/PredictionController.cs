@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore; // Để dùng ToListAsync
 using Microsoft.ML;
 using Uyen_LeThiPhuong_Lab4.Data;      // Namespace chứa AppDbContext
@@ -48,13 +49,52 @@ namespace Uyen_LeThiPhuong_Lab4.Controllers
 
         // Action hiển thị lịch sử (Bài tập 2)
         [HttpGet]
-        public async Task<IActionResult> History()
+        public async Task<IActionResult> History(
+            string? paymentType,
+            float? minPrice,
+            float? maxPrice,
+            string? sortOrder,
+            DateTime? startDate, 
+            DateTime? endDate    
+        ) 
         {
-            var history = await _context.PredictionHistories
-                .OrderByDescending(p => p.CreatedAt)
-                .ToListAsync();
 
-            return View(history);
+            var query = _context.PredictionHistories.AsQueryable();
+
+            if (!string.IsNullOrEmpty(paymentType))
+            {
+                query = query.Where(p => p.PaymentType == paymentType);
+            }
+
+            if (minPrice.HasValue)
+            {
+                query = query.Where(p => p.PredictedPrice >= minPrice.Value);
+            }
+
+            if (maxPrice.HasValue)
+            {
+                query = query.Where(p => p.PredictedPrice <= maxPrice.Value);
+            }
+            if (startDate.HasValue)
+                query = query.Where(p => p.CreatedAt >= startDate.Value);
+            if (endDate.HasValue)
+                query = query.Where(p => p.CreatedAt <= endDate.Value.AddDays(1)); // Thêm 1 ngày để bao gồm cả ngày kết thúc
+            query = sortOrder switch
+            {
+                "price_asc" => query.OrderBy(p => p.PredictedPrice),
+                "price_desc" => query.OrderByDescending(p => p.PredictedPrice),
+                "date_asc" => query.OrderBy(p => p.CreatedAt),      // Thêm cái này
+                "date_desc" => query.OrderByDescending(p => p.CreatedAt), // Thêm cái này
+                _ => query.OrderBy(p => p.PredictedPrice) //sortare default 
+            };
+
+            ViewBag.CurrentPaymentType = paymentType;
+            ViewBag.CurrentMinPrice = minPrice;
+            ViewBag.CurrentMaxPrice = maxPrice;
+            ViewBag.CurrentSortOrder = sortOrder;
+
+            var result = await query.ToListAsync();
+            return View(result);
         }
         /// Action để hiển thị Form
         [HttpGet]
@@ -78,6 +118,12 @@ namespace Uyen_LeThiPhuong_Lab4.Controllers
         }
     }
 }
+
+
+
+
+
+
 
 
 

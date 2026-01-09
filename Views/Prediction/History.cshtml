@@ -8,30 +8,76 @@
 @{
     ViewData["Title"] = "Prediction History";
 }
+<h2 class="mb-4">Istoric predicții</h2>
 
-<h2>Istoric predicții</h2>
+<!-- Formular de filtrare pe un singur rând -->
+<form method="get" asp-action="History" class="row g-2 mb-4 align-items-end">
+    <div class="col-md-2">
+        <label class="form-label fw-bold">Tip plată</label>
+        <select name="paymentType" class="form-select">
+            <option value="">Toate</option>
+            <option value="CRD" selected="@(ViewBag.CurrentPaymentType == "CRD")">Card</option>
+            <option value="CSH" selected="@(ViewBag.CurrentPaymentType == "CSH")">Cash</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label class="form-label fw-bold">Preț minim</label>
+        <input type="number" step="0.01" name="minPrice" value="@ViewBag.CurrentMinPrice" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label fw-bold">Preț maxim</label>
+        <input type="number" step="0.01" name="maxPrice" value="@ViewBag.CurrentMaxPrice" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label fw-bold">De la data</label>
+        <input type="date" name="startDate" value="@ViewBag.CurrentStartDate" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label fw-bold">Până la data</label>
+        <input type="date" name="endDate" value="@ViewBag.CurrentEndDate" class="form-control" />
+    </div>
+    <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Filtrează</button>
+    </div>
+</form>
 
-<table class="table table-striped">
-    <thead>
+<table class="table table-striped table-hover border">
+    <thead class="table-dark">
         <tr>
-            <th>Data</th>
+            <th>
+                Data creării
+                <a asp-action="History" asp-route-sortOrder="date_asc" asp-route-paymentType="@ViewBag.CurrentPaymentType" class="text-decoration-none text-light"> ↑</a>
+                <a asp-action="History" asp-route-sortOrder="date_desc" asp-route-paymentType="@ViewBag.CurrentPaymentType" class="text-decoration-none text-light"> ↓</a>
+            </th>
             <th>Pasageri</th>
             <th>Distanță</th>
             <th>Timp (sec)</th>
             <th>Tip plată</th>
-            <th>Preț prezis</th>
+            <th>
+                Preț prezis
+                <a asp-action="History"
+                   asp-route-paymentType="@ViewBag.CurrentPaymentType"
+                   asp-route-minPrice="@ViewBag.CurrentMinPrice"
+                   asp-route-maxPrice="@ViewBag.CurrentMaxPrice"
+                   asp-route-sortOrder="price_asc">↑</a>
+                <a asp-action="History"
+                   asp-route-paymentType="@ViewBag.CurrentPaymentType"
+                   asp-route-minPrice="@ViewBag.CurrentMinPrice"
+                   asp-route-maxPrice="@ViewBag.CurrentMaxPrice"
+                   asp-route-sortOrder="price_desc">↓</a>
+            </th>
         </tr>
     </thead>
     <tbody>
         @foreach (var item in Model)
         {
             <tr>
-                <td>@item.CreatedAt</td>
+                <td>@item.CreatedAt.ToString("g")</td>
                 <td>@item.PassengerCount</td>
                 <td>@item.TripDistance</td>
                 <td>@item.TripTimeInSecs</td>
                 <td>@item.PaymentType</td>
-                <td>@item.PredictedPrice</td>
+                <td class="fw-bold">@item.PredictedPrice.ToString("F2")</td>
             </tr>
         }
     </tbody>
