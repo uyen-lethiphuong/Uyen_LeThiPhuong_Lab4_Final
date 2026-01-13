@@ -116,8 +116,81 @@ namespace Uyen_LeThiPhuong_Lab4.Controllers
             // Trả về view với input để hiển thị lại form và kết quả
             return View(input);
         }
+
+        [HttpGet]
+        public async Task<IActionResult> Dashboard(DateTime? fromDate, DateTime? toDate)
+        {
+            // 2. Tạo query khởi đầu (chưa chạy lệnh SQL ngay)
+            var query = _context.PredictionHistories.AsQueryable();
+            // 3. Áp dụng bộ lọc NẾU người dùng có chọn ngày
+            if (fromDate.HasValue)
+            {
+                // Tạo biến startDate bên ngoài để EF Core dễ hiểu
+                var startDate = fromDate.Value.Date;
+                query = query.Where(p => p.CreatedAt >= startDate);
+            }
+
+            if (toDate.HasValue)
+            {
+                // Để lấy được dữ liệu của cả ngày "Đến ngày", ta lấy < ngày hôm sau
+                // Ví dụ: chọn đến ngày 10/01, ta lấy < ngày 11/01 lúc 00:00:00
+                var endDate = toDate.Value.Date.AddDays(1);
+                query = query.Where(p => p.CreatedAt < endDate);
+            }
+
+            // 1. Tính tổng số dự đoán
+            var totalPredictions = await query.CountAsync();
+
+            // 2. Tính giá trung bình và số lượng theo loại thanh toán (CASH, CARD...)
+            var paymentTypeStats = await query
+              .GroupBy(p => p.PaymentType)
+                .Select(g => new PaymentTypeStat
+                {
+                    PaymentType = g.Key,
+                    AveragePrice = g.Average(x => x.PredictedPrice),
+                    Count = g.Count()
+                })
+                .ToListAsync();
+
+            // 3. Chuẩn bị dữ liệu cho biểu đồ (Phân bố giá)
+            // Lấy tất cả giá dự đoán ra để xử lý
+            var allPredictions = await query
+                 .Select(p => p.PredictedPrice)
+                .ToListAsync();
+
+            // Tạo các nhóm (buckets) thủ công như đề bài
+            var buckets = new List<PriceBucketStat>
+        {
+            new PriceBucketStat { Label = "0 - 10" },
+            new PriceBucketStat { Label = "10 - 20" },
+            new PriceBucketStat { Label = "20 - 30" },
+            new PriceBucketStat { Label = "30 - 50" },
+            new PriceBucketStat { Label = "> 50" }
+        };
+
+            // Duyệt qua từng giá và xếp vào nhóm tương ứng
+            foreach (var price in allPredictions)
+            {
+                if (price < 10) buckets[0].Count++;
+                else if (price < 20) buckets[1].Count++;
+                else if (price < 30) buckets[2].Count++;
+                else if (price < 50) buckets[3].Count++;
+                else buckets[4].Count++;
+            }
+
+            // 4. Đưa dữ liệu vào ViewModel
+            var vm = new DashboardViewModel
+            {
+                TotalPredictions = totalPredictions,
+                PaymentTypeStats = paymentTypeStats,
+                PriceBuckets = buckets
+            };
+
+            return View(vm);
+        }
     }
 }
+
 
 
 
